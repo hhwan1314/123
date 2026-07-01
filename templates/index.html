@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>乙苯脱氢反应器选型系统</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+  :root {
+    --bg: #0b0f14;
+    --surface: #141a22;
+    --surface2: #1a2230;
+    --border: #243044;
+    --text: #c8d2de;
+    --text-dim: #7a8599;
+    --accent: #00c8b4;
+    --accent2: #0094ff;
+    --warn: #f0a030;
+    --danger: #e05560;
+    --good: #36b37e;
+    --radius: 8px;
+    --gap: 16px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Noto Sans SC', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* ---- Header ---- */
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .header .logo {
+    width: 40px; height: 40px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: 700; color: var(--bg);
+    flex-shrink: 0;
+  }
+  .header h1 { font-size: 18px; font-weight: 600; letter-spacing: 0.5px; }
+  .header .sub { font-size: 12px; color: var(--text-dim); }
+
+  /* ---- Layout ---- */
+  .container {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 0;
+    min-height: calc(100vh - 81px);
+  }
+
+  /* ---- Sidebar / Input ---- */
+  .sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 24px;
+    overflow-y: auto;
+    max-height: calc(100vh - 81px);
+  }
+  .sidebar h2 {
+    font-size: 14px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 2px; color: var(--accent); margin-bottom: 20px;
+  }
+  .form-group {
+    margin-bottom: 14px;
+  }
+  .form-group label {
+    display: block; font-size: 12px; color: var(--text-dim);
+    margin-bottom: 4px; font-weight: 500;
+  }
+  .form-group input {
+    width: 100%; padding: 10px 12px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 6px; color: var(--text); font-size: 14px;
+    font-family: 'JetBrains Mono', monospace;
+    transition: border-color 0.2s;
+  }
+  .form-group input:focus {
+    outline: none; border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(0,200,180,0.15);
+  }
+  .form-group input::placeholder { color: #3a4a5c; }
+
+  .btn-row { display: flex; gap: 10px; margin-top: 20px; }
+  .btn {
+    flex: 1; padding: 12px 0; border: none; border-radius: 6px;
+    font-size: 14px; font-weight: 600; cursor: pointer;
+    font-family: 'Noto Sans SC', sans-serif;
+    transition: all 0.2s;
+  }
+  .btn-primary {
+    background: var(--accent); color: var(--bg);
+  }
+  .btn-primary:hover { background: #00e0cc; }
+  .btn-secondary {
+    background: var(--surface2); color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { background: #1e2a3a; }
+
+  /* ---- Main Content ---- */
+  .main {
+    padding: 24px 32px;
+    overflow-y: auto;
+    max-height: calc(100vh - 81px);
+  }
+
+  /* ---- Status ---- */
+  .empty-state {
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; height: 100%; text-align: center;
+    color: var(--text-dim);
+  }
+  .empty-state .icon { font-size: 64px; margin-bottom: 16px; opacity: 0.3; }
+  .empty-state p { font-size: 15px; max-width: 400px; }
+
+  .loading {
+    display: flex; align-items: center; justify-content: center;
+    height: 100%; gap: 12px;
+  }
+  .spinner {
+    width: 28px; height: 28px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .error-msg {
+    background: rgba(224,85,96,0.1); border: 1px solid var(--danger);
+    border-radius: var(--radius); padding: 16px; color: var(--danger);
+  }
+
+  /* ---- Cards ---- */
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px; margin-bottom: var(--gap);
+  }
+  .card h3 {
+    font-size: 13px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 1.5px; color: var(--accent); margin-bottom: 14px;
+  }
+
+  /* ---- Mass Balance Table ---- */
+  .data-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 24px;
+  }
+  .data-item {
+    display: flex; justify-content: space-between;
+    padding: 6px 0; border-bottom: 1px solid rgba(36,48,68,0.5);
+  }
+  .data-item .label { color: var(--text-dim); font-size: 13px; }
+  .data-item .value { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 500; }
+
+  /* ---- Rank Table ---- */
+  table {
+    width: 100%; border-collapse: collapse; font-size: 13px;
+  }
+  thead th {
+    text-align: left; padding: 10px 12px; color: var(--text-dim);
+    font-weight: 500; font-size: 11px; text-transform: uppercase;
+    letter-spacing: 1px; border-bottom: 1px solid var(--border);
+  }
+  tbody td {
+    padding: 10px 12px; border-bottom: 1px solid rgba(36,48,68,0.3);
+    font-family: 'JetBrains Mono', monospace; font-size: 12px;
+  }
+  tbody tr:hover { background: rgba(0,200,180,0.03); }
+  .rank-badge {
+    display: inline-block; width: 24px; height: 24px; line-height: 24px;
+    text-align: center; border-radius: 50%; font-size: 12px; font-weight: 700;
+    background: var(--surface2); color: var(--text-dim);
+  }
+  tbody tr:first-child .rank-badge {
+    background: var(--accent); color: var(--bg);
+  }
+  .level-badge {
+    display: inline-block; padding: 2px 10px; border-radius: 12px;
+    font-size: 11px; font-weight: 600; font-family: 'Noto Sans SC', sans-serif;
+  }
+  .level-strong { background: rgba(54,179,126,0.15); color: var(--good); }
+  .level-recommend { background: rgba(0,200,180,0.12); color: var(--accent); }
+  .level-optional { background: rgba(240,160,48,0.12); color: var(--warn); }
+  .level-not { background: rgba(224,85,96,0.12); color: var(--danger); }
+
+  /* ---- Detail Section ---- */
+  .detail-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 8px 24px;
+  }
+  .detail-grid .data-item {
+    padding: 5px 0;
+  }
+  .tech-block {
+    background: var(--surface2); border-radius: 6px;
+    padding: 14px; margin-top: 12px;
+    font-size: 13px; line-height: 1.7;
+  }
+  .tech-block strong { color: var(--accent); display: block; margin-bottom: 4px; }
+
+  /* ---- Flow Suggestion ---- */
+  .flow-box {
+    background: linear-gradient(135deg, rgba(0,200,180,0.06), rgba(0,148,255,0.04));
+    border: 1px solid rgba(0,200,180,0.2); border-radius: var(--radius);
+    padding: 16px; font-size: 13px; line-height: 1.8;
+  }
+
+  .tag {
+    display: inline-block; padding: 2px 8px; border-radius: 4px;
+    font-size: 11px; font-weight: 500; font-family: 'Noto Sans SC', sans-serif;
+    margin-right: 4px; margin-bottom: 4px;
+    background: rgba(240,160,48,0.12); color: var(--warn);
+  }
+
+  /* ---- Responsive ---- */
+  @media (max-width: 900px) {
+    .container { grid-template-columns: 1fr; }
+    .sidebar { max-height: none; border-right: none; border-bottom: 1px solid var(--border); }
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="logo">⚗</div>
+  <div>
+    <h1>乙苯脱氢反应器选型系统</h1>
+    <div class="sub">Reactor Selection for Ethylbenzene Dehydrogenation</div>
+  </div>
+</div>
+
+<!-- Layout -->
+<div class="container">
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <h2>工艺参数</h2>
+    <div class="form-group">
+      <label>乙苯进料量（吨/年）</label>
+      <input type="number" id="feed_rate" value="170000" step="1000" placeholder="如 170000">
+    </div>
+    <div class="form-group">
+      <label>乙苯原料纯度（摩尔分数）</label>
+      <input type="number" id="purity" value="0.995" step="0.001" min="0" max="1" placeholder="如 0.995">
+    </div>
+    <div class="form-group">
+      <label>水蒸气/乙苯质量比（水比）</label>
+      <input type="number" id="steam_ratio" value="1.2" step="0.1" placeholder="如 1.2">
+    </div>
+    <div class="form-group">
+      <label>反应器入口温度（℃）</label>
+      <input type="number" id="inlet_temp" value="620" step="1" placeholder="如 620">
+    </div>
+    <div class="form-group">
+      <label>反应器入口压力（bar，绝压）</label>
+      <input type="number" id="inlet_pressure" value="0.6" step="0.01" placeholder="如 0.6">
+    </div>
+    <div class="form-group">
+      <label>反应器出口压力（bar，绝压）</label>
+      <input type="number" id="outlet_pressure" value="0.4" step="0.01" placeholder="如 0.4">
+    </div>
+    <div class="form-group">
+      <label>目标乙苯转化率（摩尔分数）</label>
+      <input type="number" id="conversion" value="0.65" step="0.01" min="0" max="1" placeholder="如 0.65">
+    </div>
+    <div class="form-group">
+      <label>苯乙烯选择性（摩尔分数）</label>
+      <input type="number" id="selectivity" value="0.93" step="0.01" min="0" max="1" placeholder="如 0.93">
+    </div>
+    <div class="form-group">
+      <label>年操作小时数</label>
+      <input type="number" id="op_hours" value="8000" step="100" placeholder="如 8000">
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="runCalculate()">开始计算</button>
+      <button class="btn btn-secondary" onclick="resetDemo()">示例工况</button>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <div class="main" id="mainContent">
+    <div class="empty-state" id="emptyState">
+      <div class="icon">⚛</div>
+      <p>在左侧输入工艺参数，点击"开始计算"查看选型结果</p>
+    </div>
+    <div class="loading" id="loading" style="display:none">
+      <div class="spinner"></div>
+      <span>正在计算中...</span>
+    </div>
+    <div id="resultArea" style="display:none"></div>
+  </div>
+</div>
+
+<script>
+function getVal(id) { return parseFloat(document.getElementById(id).value); }
+
+function levelClass(level) {
+  if (level.includes('强烈')) return 'level-strong';
+  if (level.includes('推荐')) return 'level-recommend';
+  if (level.includes('可选')) return 'level-optional';
+  return 'level-not';
+}
+
+function resetDemo() {
+  document.getElementById('feed_rate').value = '170000';
+  document.getElementById('purity').value = '0.995';
+  document.getElementById('steam_ratio').value = '1.2';
+  document.getElementById('inlet_temp').value = '620';
+  document.getElementById('inlet_pressure').value = '0.6';
+  document.getElementById('outlet_pressure').value = '0.4';
+  document.getElementById('conversion').value = '0.65';
+  document.getElementById('selectivity').value = '0.93';
+  document.getElementById('op_hours').value = '8000';
+  runCalculate();
+}
+
+async function runCalculate() {
+  const main = document.getElementById('mainContent');
+  const empty = document.getElementById('emptyState');
+  const loading = document.getElementById('loading');
+  const result = document.getElementById('resultArea');
+
+  empty.style.display = 'none';
+  result.style.display = 'none';
+  loading.style.display = 'flex';
+
+  try {
+    const resp = await fetch('/api/calculate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        feed_rate_ton_year: getVal('feed_rate'),
+        ethylbenzene_purity: getVal('purity'),
+        steam_ratio: getVal('steam_ratio'),
+        inlet_temp_c: getVal('inlet_temp'),
+        inlet_pressure_bar: getVal('inlet_pressure'),
+        outlet_pressure_bar: getVal('outlet_pressure'),
+        target_conversion: getVal('conversion'),
+        styrene_selectivity: getVal('selectivity'),
+        operation_hours_year: getVal('op_hours'),
+      }),
+    });
+
+    if (!resp.ok) {
+      const err = await resp.json();
+      throw new Error(err.error || '请求失败');
+    }
+
+    const data = await resp.json();
+    renderResults(data);
+  } catch (e) {
+    result.innerHTML = `<div class="error-msg">计算失败: ${e.message}</div>`;
+    result.style.display = 'block';
+  } finally {
+    loading.style.display = 'none';
+  }
+}
+
+function renderResults(data) {
+  const mb = data.mass_balance;
+  const designs = data.designs;
+  const top = designs[0];
+
+  let html = '';
+
+  // ---- Mass Balance ----
+  html += `<div class="card">
+    <h3>物料衡算</h3>
+    <div class="data-grid">
+      <div class="data-item"><span class="label">乙苯进料量</span><span class="value">${mb.eb_feed_ton_year.toLocaleString()} 吨/年</span></div>
+      <div class="data-item"><span class="label">乙苯摩尔流量</span><span class="value">${mb.eb_feed_mol_s} mol/s</span></div>
+      <div class="data-item"><span class="label">水蒸气摩尔流量</span><span class="value">${mb.steam_mol_s} mol/s</span></div>
+      <div class="data-item"><span class="label">总进料摩尔流量</span><span class="value">${mb.total_inlet_mol_s} mol/s</span></div>
+      <div class="data-item"><span class="label">目标转化率</span><span class="value">${mb.conversion} %</span></div>
+      <div class="data-item"><span class="label">苯乙烯选择性</span><span class="value">${mb.selectivity} %</span></div>
+      <div class="data-item"><span class="label">苯乙烯产量</span><span class="value">${mb.styrene_prod_ton_year.toLocaleString()} 吨/年</span></div>
+      <div class="data-item"><span class="label">苯乙烯摩尔流量</span><span class="value">${mb.styrene_mol_s} mol/s</span></div>
+      <div class="data-item"><span class="label">氢气产量</span><span class="value">${mb.h2_mol_s} mol/s</span></div>
+      <div class="data-item"><span class="label">苯副产物</span><span class="value">${mb.benzene_mol_s} mol/s</span></div>
+      <div class="data-item"><span class="label">甲苯副产物</span><span class="value">${mb.toluene_mol_s} mol/s</span></div>
+      <div class="data-item"><span class="label">总出料摩尔流量</span><span class="value">${mb.total_outlet_mol_s} mol/s</span></div>
+    </div>
+  </div>`;
+
+  // ---- Rank Table ----
+  html += `<div class="card">
+    <h3>反应器选型综合排序</h3>
+    <table>
+      <thead><tr>
+        <th>#</th><th>反应器类型</th><th>适宜度</th><th>推荐等级</th><th>催化剂量 (t)</th><th>台数</th>
+      </tr></thead>
+      <tbody>`;
+  designs.forEach(d => {
+    html += `<tr>
+      <td><span class="rank-badge">${d.rank}</span></td>
+      <td style="font-family:'Noto Sans SC',sans-serif;font-weight:500">${d.name}</td>
+      <td>${d.score}</td>
+      <td><span class="level-badge ${levelClass(d.level)}">${d.level}</span></td>
+      <td>${d.catalyst_mass_ton.toLocaleString()}</td>
+      <td>${d.num_reactors}</td>
+    </tr>`;
+  });
+  html += `</tbody></table></div>`;
+
+  // ---- Top Pick Detail ----
+  html += `<div class="card">
+    <h3>首选方案 — ${top.name}</h3>
+    <div class="detail-grid">
+      <div class="data-item"><span class="label">反应器类型</span><span class="value">${top.name}</span></div>
+      <div class="data-item"><span class="label">催化剂类型</span><span class="value">${top.catalyst_type}</span></div>
+      <div class="data-item"><span class="label">推荐空速范围</span><span class="value">${top.sv_range} h⁻¹</span></div>
+      <div class="data-item"><span class="label">适宜度评分</span><span class="value">${top.score} / 100</span></div>
+      <div class="data-item"><span class="label">反应器台数</span><span class="value">${top.num_reactors} 台</span></div>
+      <div class="data-item"><span class="label">催化剂总装填量</span><span class="value">${top.catalyst_mass_ton.toLocaleString()} 吨</span></div>
+      <div class="data-item"><span class="label">催化剂总体积</span><span class="value">${top.catalyst_volume_m3} m³</span></div>
+      <div class="data-item"><span class="label">单台反应器直径</span><span class="value">${top.diameter_m} m</span></div>
+      <div class="data-item"><span class="label">单台反应器高度</span><span class="value">${top.length_m} m</span></div>
+      <div class="data-item"><span class="label">床层高度</span><span class="value">${top.bed_height_m} m</span></div>
+      ${top.num_tubes > 0 ? `<div class="data-item"><span class="label">列管数量 / 内径</span><span class="value">${top.num_tubes} 根 / ${top.tube_diameter_mm} mm</span></div>` : ''}
+      <div class="data-item"><span class="label">估算床层压降</span><span class="value">${top.pressure_drop_bar} bar</span></div>
+      <div class="data-item"><span class="label">反应热负荷</span><span class="value">${top.heat_duty_mw} MW</span></div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px">
+      <div class="tech-block">
+        <strong>主要优点</strong>${top.advantages}
+      </div>
+      <div class="tech-block">
+        <strong>主要缺点</strong>${top.disadvantages}
+      </div>
+    </div>
+    <div class="tech-block" style="margin-top:12px">
+      <strong>典型应用</strong>${top.applications}
+    </div>`;
+
+  if (top.remarks && top.remarks.length > 0) {
+    html += `<div style="margin-top:12px">`;
+    top.remarks.forEach(r => { html += `<span class="tag">${r}</span>`; });
+    html += `</div>`;
+  }
+
+  html += `<div class="flow-box" style="margin-top:14px">
+    <strong>流程建议</strong>${top.flow_suggestion}
+  </div></div>`;
+
+  // ---- Alternative Schemes ----
+  if (designs.length > 1) {
+    html += `<div class="card">
+      <h3>备选方案</h3>
+      <table>
+        <thead><tr><th>#</th><th>反应器类型</th><th>适宜度</th><th>等级</th><th>催化剂量 (t)</th><th>台数</th><th>特点</th></tr></thead>
+        <tbody>`;
+    designs.slice(1).forEach(d => {
+      html += `<tr>
+        <td><span class="rank-badge">${d.rank}</span></td>
+        <td style="font-family:'Noto Sans SC',sans-serif;font-weight:500">${d.name}</td>
+        <td>${d.score}</td>
+        <td><span class="level-badge ${levelClass(d.level)}">${d.level}</span></td>
+        <td>${d.catalyst_mass_ton.toLocaleString()}</td>
+        <td>${d.num_reactors}</td>
+        <td style="font-size:11px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${d.advantages}</td>
+      </tr>`;
+    });
+    html += `</tbody></table></div>`;
+  }
+
+  const result = document.getElementById('resultArea');
+  result.innerHTML = html;
+  result.style.display = 'block';
+}
+
+// Auto-run on load
+window.addEventListener('DOMContentLoaded', () => {
+  runCalculate();
+});
+</script>
+</body>
+</html>
